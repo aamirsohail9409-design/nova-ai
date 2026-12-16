@@ -1,0 +1,86 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEO - NOVA AI</title>
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+}
+header {
+  background: #18263c;
+  padding: 20px;
+  text-align: center;
+}
+header h1 { color: #42d9ff; }
+#chat {
+  padding: 15px;
+  height: 65vh;
+  overflow-y: auto;
+}
+.message {
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 12px;
+  background: #26364e;
+}
+.user { background: #075985; }
+.input-area {
+  display: flex;
+  padding: 10px;
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  box-sizing: border-box;
+  background: #18263c;
+}
+input {
+  flex: 1;
+  padding: 14px;
+  border-radius: 10px;
+  border: none;
+}
+button {
+  padding: 12px;
+  margin-left: 5px;
+  border: none;
+  border-radius: 10px;
+  background: #42d9ff;
+}
+</style>
+</head>
+<body>
+<header>
+<h1>NEO – NOVA AI</h1>
+<p>Your Smart AI Assistant</p>
+</header>
+<div id="chat">
+<div class="message">Hello! I am NEO AI. How can I help you?</div>
+</div>
+<div class="input-area">
+<input id="input" placeholder="Ask NEO anything...">
+<button onclick="sendMessage()">Send</button>
+</div>
+<script>
+function sendMessage() {
+  const input = document.getElementById("input");
+  const chat = document.getElementById("chat");
+  const message = input.value.trim();
+  if (!message) return;chat.innerHTML += '<div class="message user"></div>';
+chat.lastElementChild.textContent = message;
+
+const reply = "Hello! I am NEO – NOVA AI. Your message is: " + message;
+
+chat.innerHTML += '<div class="message"></div>';
+chat.lastElementChild.textContent = reply;
+
+input.value = "";
+chat.scrollTop = chat.scrollHeight;
+}
+</script>
+
+</body>
+</html>
