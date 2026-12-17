@@ -1,85 +1,238 @@
-<!DOCTYPE html><html lang="en">
+<!DOCTYPE html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEO - NOVA AI</title>
+<title>Nova AI</title>
+
 <style>
+* { box-sizing: border-box; }
+
 body {
   margin: 0;
   font-family: Arial, sans-serif;
-  background: #101827;
+  background: #212121;
   color: white;
 }
-header {
-  background: #18263c;
-  padding: 20px;
-  text-align: center;
-}
-header h1 { color: #42d9ff; }
-#chat {
-  padding: 15px;
-  height: 65vh;
-  overflow-y: auto;
-}
-.message {
-  padding: 12px;
-  margin: 10px 0;
-  border-radius: 12px;
-  background: #26364e;
-}
-.user { background: #075985; }
-.input-area {
+
+.app {
   display: flex;
-  padding: 10px;
-  position: fixed;
-  bottom: 0;
-  width: 100%;
-  box-sizing: border-box;
-  background: #18263c;
+  height: 100vh;
 }
+
+.sidebar {
+  width: 250px;
+  background: #171717;
+  padding: 20px;
+}
+
+.logo {
+  color: #42d9ff;
+  font-size: 25px;
+  font-weight: bold;
+  margin-bottom: 30px;
+}
+
+.newchat {
+  width: 100%;
+  padding: 13px;
+  background: #303030;
+  color: white;
+  border: 1px solid #555;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.history {
+  margin-top: 30px;
+  color: #aaa;
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+header {
+  padding: 18px;
+  border-bottom: 1px solid #333;
+  font-size: 20px;
+}
+
+#chat {
+  flex: 1;
+  overflow-y: auto;
+  padding: 25px;
+}
+
+.message {
+  max-width: 750px;
+  margin: 15px auto;
+  padding: 15px;
+  border-radius: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.user {
+  background: #303030;
+}
+
+.bot {
+  background: #262626;
+}
+
+.input-area {
+  padding: 15px;
+  display: flex;
+  justify-content: center;
+  background: #212121;
+}
+
+.input-box {
+  width: 100%;
+  max-width: 750px;
+  display: flex;
+  background: #303030;
+  border: 1px solid #555;
+  border-radius: 15px;
+  padding: 8px;
+}
+
 input {
   flex: 1;
-  padding: 14px;
-  border-radius: 10px;
-  border: none;
-}
-button {
+  min-width: 0;
   padding: 12px;
-  margin-left: 5px;
+  background: transparent;
+  color: white;
+  border: none;
+  outline: none;
+  font-size: 16px;
+}
+
+button.send {
+  background: #42d9ff;
   border: none;
   border-radius: 10px;
-  background: #42d9ff;
+  padding: 12px 18px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+button:disabled {
+  opacity: .5;
+}
+
+@media(max-width:600px) {
+  .sidebar { width: 75px; padding: 10px; }
+  .logo { font-size: 13px; }
+  .newchat { font-size: 11px; padding: 8px 2px; }
+  .history { display: none; }
+  #chat { padding: 10px; }
 }
 </style>
 </head>
+
 <body>
-<header>
-<h1>NEO – NOVA AI</h1>
-<p>Your Smart AI Assistant</p>
-</header>
+
+<div class="app">
+
+<aside class="sidebar">
+  <div class="logo">NOVA AI</div>
+  <button class="newchat" onclick="newChat()">+ New Chat</button>
+  <div class="history">Your AI Assistant</div>
+</aside>
+
+<main class="main">
+
+<header>Nova AI ✨</header>
+
 <div id="chat">
-<div class="message">Hello! I am NEO AI. How can I help you?</div>
+  <div class="message bot">
+    Hello! I am Nova AI. How can I help you today?
+  </div>
 </div>
+
 <div class="input-area">
-<input id="input" placeholder="Ask NEO anything...">
-<button onclick="sendMessage()">Send</button>
+  <div class="input-box">
+    <input id="input"
+    placeholder="Message Nova AI..."
+    onkeydown="if(event.key==='Enter') sendMessage()">
+
+    <button class="send" id="send" onclick="sendMessage()">
+      ↑
+    </button>
+  </div>
 </div>
+
+</main>
+</div>
+
 <script>
-function sendMessage() {
-  const input = document.getElementById("input");
-  const chat = document.getElementById("chat");
-  const message = input.value.trim();
-  if (!message) return;chat.innerHTML += '<div class="message user"></div>';
-chat.lastElementChild.textContent = message;
 
-const reply = "Hello! I am NEO – NOVA AI. Your message is: " + message;
+const chat = document.getElementById("chat");
+const input = document.getElementById("input");
+const send = document.getElementById("send");
 
-chat.innerHTML += '<div class="message"></div>';
-chat.lastElementChild.textContent = reply;
-
-input.value = "";
-chat.scrollTop = chat.scrollHeight;
+function addMessage(text, type) {
+  const div = document.createElement("div");
+  div.className = "message " + type;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
 }
+
+async function sendMessage() {
+
+  const message = input.value.trim();
+  if (!message || send.disabled) return;
+
+  addMessage(message, "user");
+
+  input.value = "";
+  send.disabled = true;
+
+  const loading = addMessage("Nova AI is thinking...", "bot");
+
+  try {
+
+    const response = await fetch("/.netlify/functions/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ message })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "AI request failed");
+    }
+
+    loading.textContent = data.reply || "No response received.";
+
+  } catch (error) {
+
+    loading.textContent = "Sorry! " + error.message;
+
+  } finally {
+
+    send.disabled = false;
+    input.focus();
+
+  }
+}
+
+function newChat() {
+  chat.innerHTML = "";
+  addMessage("Hello! I am Nova AI. How can I help you?", "bot");
+}
+
 </script>
 
 </body>
