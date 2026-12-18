@@ -57,9 +57,13 @@ exports.handler = async (event) => {
     };
 
   } catch (error) {
-    return {
-      statusCode: 500,
-      body: JSON.stringify({ error: "AI response failed. Please try again." })
-    };
-  }
-};
+
+  console.error("NEO ERROR:", error);
+
+  return {
+    statusCode: 500,
+    body: JSON.stringify({
+      error: "AI response failed. Please try again."
+    })
+  };
+}
