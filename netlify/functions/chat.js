@@ -121,14 +121,14 @@ return {
       body: JSON.stringify({ reply })
     };
 
- } catch (error) {
+   } catch (error) {
+    console.error("NEO ERROR:", error);
 
-  console.error("NEO ERROR:", error);
-
-  return {
-    statusCode: 500,
-    body: JSON.stringify({
-      error: "AI response failed. Please try again."
-    })
-  };
-}
+    return {
+      statusCode: 500,
+      body: JSON.stringify({
+        error: "AI response failed. Please try again."
+      })
+    };
+  }
+};
