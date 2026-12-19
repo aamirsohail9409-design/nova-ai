@@ -56,7 +56,7 @@ exports.handler = async (event) => {
       body: JSON.stringify({ reply })
     };
 
-  } catch (error) {
+ } catch (error) {
 
   console.error("NEO ERROR:", error);
 
