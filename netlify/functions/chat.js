@@ -1,30 +1,49 @@
-
 exports.handler = async (event) => {
-if (event.httpMethod !== "POST") {
-return {
-statusCode: 405,
-body: JSON.stringify({ error: "Method not allowed" })
+const headers = {
+"Content-Type": "application/json",
+"Access-Control-Allow-Origin": "*",
+"Access-Control-Allow-Headers": "Content-Type",
+"Access-Control-Allow-Methods": "POST, OPTIONS"
 };
+
+const send = (statusCode, data) => ({
+statusCode,
+headers,
+body: JSON.stringify(data)
+});
+
+if (event.httpMethod === "OPTIONS") {
+return send(200, {});
+}
+
+if (event.httpMethod !== "POST") {
+return send(405, { error: "Method not allowed" });
 }
 
 try {
 const apiKey = process.env.GEMINI_API_KEY;
 
 if (!apiKey) {
-  throw new Error("API key not configured");
+  console.error("GEMINI_API_KEY is missing");
+  return send(500, { error: "Server API key is not configured." });
 }
 
-const { message } = JSON.parse(event.body || "{}");
+let body;
 
-if (!message || typeof message !== "string") {
-  return {
-    statusCode: 400,
-    body: JSON.stringify({ error: "Message is required" })
-  };
+try {
+  body = JSON.parse(event.body || "{}");
+} catch {
+  return send(400, { error: "Invalid JSON request." });
+}
+
+const message = body.message;
+
+if (typeof message !== "string" || !message.trim()) {
+  return send(400, { error: "Please enter a message." });
 }
 
 const response = await fetch(
-  "https://generativelanguage.googleapis.com/v1beta/interactions",
+  "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
   {
     method: "POST",
     headers: {
@@ -32,9 +51,18 @@ const response = await fetch(
       "x-goog-api-key": apiKey
     },
     body: JSON.stringify({
-      model: "gemini-3.8-flash",
-      input: message.slice(0, 4000),
-      store: false
+      contents: [
+        {
+          role: "user",
+          parts: [
+            { text: message.trim().slice(0, 4000) }
+          ]
+        }
+      ],
+      generationConfig: {
+        temperature: 0.7,
+        maxOutputTokens: 2048
+      }
     })
   }
 );
@@ -42,93 +70,30 @@ const response = await fetch(
 const data = await response.json();
 
 if (!response.ok) {
-  console.error("Gemini API error:", data);
-  throw new Error("Gemini API request failed");
+  console.error("Gemini API error:", response.status, data);
+  return send(502, {
+    error: "Gemini AI request failed. Check API access and configuration."
+  });
 }
 
-const reply = (data.steps || [])
-  .filter(step => step.type === "model_output")
-  .flatMap(step => step.content || [])
-  .filter(item => item.type === "text")
-  .map(item => item.text)
-  .join("\n");
+const reply = data.candidates?.[0]?.content?.parts
+  ?.map(part => part.text || "")
+  .join("")
+  .trim();
 
 if (!reply) {
-  throw new Error("Empty AI response");
+  console.error("Empty Gemini response:", data);
+  return send(502, { error: "AI returned an empty response." });
 }
 
-return {
-  statusCode: 200,
-  body: JSON.stringify({ reply })
-};
+return send(200, { reply });
 
 } catch (error) {
 console.error("NEO ERROR:", error);
 
-return {
-  statusCode: 500,
-  body: JSON.stringify({
-    error: "AI response failed. Please try again."
-  })
-};
+return send(500, {
+  error: "AI response failed. Please try again."
+});
 
 }
-};
-    if (!apiKey) {
-      throw new Error("API key not configured");
-    }
-
-    const { message } = JSON.parse(event.body || "{}");
-
-    if (!message || typeof message !== "string") {
-      return {
-        statusCode: 400,
-        body: JSON.stringify({ error: "Message is required" })
-      };
-    }
-
-    const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/interactions",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
-        },
-        body: JSON.stringify({
-          model: "gemini-3.8-flash",
-          input: message.slice(0, 4000),
-          store: false
-        })
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error("Gemini API request failed");
-    }
-
-    const reply = (data.steps || [])
-      .filter(step => step.type === "model_output")
-      .flatMap(step => step.content || [])
-      .filter(item => item.type === "text")
-      .map(item => item.text)
-      .join("\n");
-
-    return {
-      statusCode: 200,
-      body: JSON.stringify({ reply })
-    };
-
-   } catch (error) {
-    console.error("NEO ERROR:", error);
-
-    return {
-      statusCode: 500,
-      body: JSON.stringify({
-        error: "AI response failed. Please try again."
-      })
-    };
-  }
 };
